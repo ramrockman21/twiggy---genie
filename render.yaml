@@ -1,0 +1,14 @@
+# Render Blueprint — deploy this repo as a free Docker web service.
+# Dashboard: New -> Web Service -> connect repo (or Blueprint). Health: GET /health
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: SIM_TICK_SECONDS
+        value: "8"
+      - key: TWIGGY_DB_PATH
+        value: "/tmp/twiggy.db"
