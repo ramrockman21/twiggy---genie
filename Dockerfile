@@ -5,7 +5,6 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY data ./data
-COPY scripts ./scripts
 
 ENV SIM_TICK_SECONDS=8
 # Render injects $PORT (default 10000) and forwards traffic there; honor it at
