@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Twiggy Genie — Order food from chat, over MCP</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="lamp" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="30" height="30"><path fill="#FFD166" d="M6 22h8l5-6h13l-3 6h11l-6 9H13z"/><path fill="#FFD166" d="M33 16c4-3 8-1 8 2 0 2-2 3-4 3l-4-1z"/><ellipse cx="24" cy="34" rx="11" ry="3" fill="#F97316"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">Twiggy <span>Genie</span></div>
+      <div class="brand-sub">Order from any chat · powered by MCP</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="mcp-status" id="mcpStatus"><i></i> MCP <b>/mcp</b> live</span>
+    <select id="citySelect" class="top-select" title="Your city">
+      <option>Bengaluru</option><option>Mumbai</option><option>Delhi</option>
+      <option>Hyderabad</option><option>Chennai</option><option>Pune</option>
+    </select>
+    <button class="pill-btn" id="profileBtn">👤 <span id="profileLabel">Guest</span></button>
+  </div>
+</header>
+
+<section class="hero">
+  <div>
+    <h1>Say what you're craving. <em>Genie</em> orders it — safely.</h1>
+    <p>Try <button class="example-link" data-prompt="order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian">“something spicy under ₹300, veg, no peanuts”</button>
+       or Hinglish <button class="example-link" data-prompt="kuch spicy veg khana lao under 300">“kuch spicy lao”</button>.
+       Genie checks your diet &amp; allergens in code, shows a cart preview, and only orders after you say <b>yes</b>.</p>
+  </div>
+  <div class="hero-badges">
+    <span>🛡️ Allergen &amp; diet guardrails</span><span>🧾 Preview before ordering</span>
+    <span>📡 Live tracking</span><span>🎙️ Voice &amp; Hinglish</span>
+  </div>
+  <div class="suggestion-card" id="suggestionCard">⏰ <span id="suggestionText">Checking the time of day…</span></div>
+</section>
+
+<main class="layout">
+  <!-- CHAT -->
+  <section class="card chat-card">
+    <div class="card-head">
+      <h2>💬 Genie chat</h2>
+      <label class="speak-toggle"><input type="checkbox" id="speakToggle"> 🔊 Speak replies</label>
+    </div>
+    <div id="messages" class="messages">
+      <div class="msg assistant">
+        <div class="avatar">🧞</div>
+        <div class="bubble">Vanakkam! I'm Genie. Tell me a craving, a budget, or just say <b>“your usual”</b> — I'll find safe options in your city and show you a preview before ordering.</div>
+      </div>
+    </div>
+    <div class="chips" id="chips">
+      <button>order something spicy under 300, vegetarian, no peanuts</button>
+      <button>get me a light jain lunch</button>
+      <button>chicken biryani for two</button>
+      <button>a dessert under 150</button>
+      <button>kuch spicy veg khana lao under 300</button>
+      <button>something nice</button>
+      <button>your usual</button>
+      <button>track my order</button>
+    </div>
+    <form id="chatForm" class="chat-input">
+      <button type="button" id="micBtn" class="icon-btn" title="Voice order (Chrome/Edge)">🎙️</button>
+      <input id="chatText" type="text" placeholder="e.g. paneer biryani for two, under 600…" autocomplete="off">
+      <button type="submit" class="send-btn">Send ➤</button>
+    </form>
+    <div class="chat-hint">Multi-turn works: try <b>“make it two”</b>, <b>“swap the paneer for something less spicy”</b>, then <b>“yes”</b>.</div>
+  </section>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <section class="card" id="cartCard">
+      <div class="card-head"><h2>🛒 Live cart</h2><button class="ghost-btn" id="clearCartBtn">Clear</button></div>
+      <div id="cartBody"><p class="muted">Your cart is empty — Genie will fill it as you chat.</p></div>
+    </section>
+
+    <section class="card hidden" id="trackingCard">
+      <div class="card-head"><h2>📡 Live tracking</h2><button class="ghost-btn danger" id="cancelOrderBtn">Cancel order</button></div>
+      <div id="trackingBody"></div>
+    </section>
+
+    <section class="card hidden" id="usualCard">
+      <div class="card-head"><h2>⭐ Your usual</h2></div>
+      <div id="usualBody"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>🛡️ Your safety profile</h2><button class="ghost-btn" id="editProfileBtn2">Edit</button></div>
+      <div id="profileSummary" class="profile-summary"></div>
+    </section>
+  </aside>
+</main>
+
+<!-- EXPLORE -->
+<section class="explore">
+  <div class="explore-head">
+    <h2>🍽️ Explore restaurants <span class="muted small">— the same catalogue Genie &amp; MCP clients use</span></h2>
+    <div class="filters">
+      <input id="fSearch" placeholder="Search name or cuisine…">
+      <select id="fCuisine"><option value="">All cuisines</option></select>
+      <label><input type="checkbox" id="fVeg"> Veg options</label>
+      <label><input type="checkbox" id="fOpen" checked> Open now</label>
+    </div>
+  </div>
+  <div id="restaurantGrid" class="grid"><p class="muted">Loading restaurants…</p></div>
+</section>
+
+<footer>Twiggy Genie · Commerce API + MCP server + web agent in one process · <code>POST /mcp</code> · Demo data: 120 restaurants, 3,000 dishes, 6 cities</footer>
+
+<!-- MENU MODAL -->
+<div class="modal hidden" id="menuModal">
+  <div class="modal-box">
+    <button class="close" data-close="menuModal">✕</button>
+    <div id="menuBody"></div>
+  </div>
+</div>
+
+<!-- PROFILE / AUTH MODAL -->
+<div class="modal hidden" id="authModal">
+  <div class="modal-box">
+    <button class="close" data-close="authModal">✕</button>
+    <h3 id="authTitle">Your profile</h3>
+    <div class="tabs"><button id="tabProfile" class="tab active">Profile</button><button id="tabLogin" class="tab">Log in</button><button id="tabSignup" class="tab">Sign up</button></div>
+
+    <form id="profileForm" class="auth-form">
+      <label>Name <input id="pName"></label>
+      <div class="row2">
+        <label>City <select id="pCity"><option>Bengaluru</option><option>Mumbai</option><option>Delhi</option><option>Hyderabad</option><option>Chennai</option><option>Pune</option></select></label>
+        <label>Diet <select id="pDiet"><option value="veg">Vegetarian</option><option value="jain">Jain</option><option value="eggetarian">Eggetarian</option><option value="nonveg">Non-veg</option></select></label>
+      </div>
+      <label>Default budget (₹) <input id="pBudget" type="number" min="50" step="50"></label>
+      <fieldset><legend>Allergens — we'll never add dishes with these</legend>
+        <div class="allergen-chips" id="allergenChips"></div>
+      </fieldset>
+      <label>Address <input id="pAddress" placeholder="Flat, street, landmark"></label>
+      <button class="primary-btn" type="submit">Save profile</button>
+    </form>
+
+    <form id="loginForm" class="auth-form hidden">
+      <label>Email <input id="lEmail" type="email" required></label>
+      <label>Password <input id="lPassword" type="password" required></label>
+      <button class="primary-btn" type="submit">Log in</button>
+    </form>
+
+    <form id="signupForm" class="auth-form hidden">
+      <label>Name <input id="sName" required></label>
+      <label>Email <input id="sEmail" type="email" required></label>
+      <label>Password <input id="sPassword" type="password" minlength="6" required></label>
+      <button class="primary-btn" type="submit">Create account</button>
+      <p class="muted small">Then set your diet, allergens &amp; budget in the Profile tab.</p>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
